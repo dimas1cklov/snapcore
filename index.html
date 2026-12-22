@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <!-- Полноэкранный режим без адресной строки при добавлении на главный экран / в WebView -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#efe7f8" />
+  <title>samisnap.club — SnapChat Score Official</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Шрифт Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* Мягкий пастельный градиентный фон как в оригинале */
+    .app-bg {
+      background-color: #f3edf9;
+      background-image:
+        radial-gradient(at 10% 10%, rgba(233, 213, 255, 0.75) 0px, transparent 55%),
+        radial-gradient(at 90% 18%, rgba(244, 204, 248, 0.8) 0px, transparent 55%),
+        radial-gradient(at 50% 50%, rgba(248, 246, 252, 0.9) 0px, transparent 65%),
+        radial-gradient(at 15% 88%, rgba(245, 208, 254, 0.75) 0px, transparent 55%),
+        radial-gradient(at 88% 85%, rgba(216, 180, 254, 0.75) 0px, transparent 55%);
+    }
+
+    /* Мобильный контейнер с учётом вырезов экрана (Safe Area iOS / Android) */
+    .mobile-shell {
+      padding-top: max(1rem, env(safe-area-inset-top));
+      padding-bottom: max(0.85rem, env(safe-area-inset-bottom));
+      padding-left: max(1.15rem, env(safe-area-inset-left));
+      padding-right: max(1.15rem, env(safe-area-inset-right));
+    }
+
+    /* Градиент логотипа samisnap.club */
+    .brand-gradient {
+      background: linear-gradient(90deg, #6b21a8 0%, #9333ea 55%, #a21caf 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Стеклянная карточка */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 14px 40px rgba(139, 92, 246, 0.1);
+    }
+
+    /* Градиент полосы загрузки */
+    .progress-fill {
+      background: linear-gradient(90deg, #d61f89 0%, #9d1787 50%, #6b21a8 100%);
+      transition: width 0.08s linear;
+    }
+
+    /* Градиент кнопки Continue */
+    .continue-btn {
+      background: linear-gradient(90deg, #7e22ce 0%, #c01c84 52%, #701a75 100%);
+      box-shadow: 0 8px 24px rgba(162, 28, 175, 0.32);
+    }
+
+    .continue-btn:active {
+      transform: scale(0.985);
+    }
+
+    /* Карточка выбора количества очков */
+    .score-option {
+      background: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 4px 14px rgba(148, 163, 184, 0.07);
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      touch-action: manipulation;
+    }
+
+    .score-option:active {
+      transform: scale(0.985);
+    }
+
+    .score-option.selected {
+      background: rgba(243, 232, 255, 0.78);
+      border: 2px solid #7c3aed;
+      box-shadow: 0 6px 20px rgba(124, 58, 237, 0.16);
+    }
+
+    /* Поле ввода ника */
+    .username-field {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1.5px solid rgba(216, 180, 254, 0.75);
+      box-shadow: 0 4px 14px rgba(139, 92, 246, 0.06);
+      transition: all 0.2s ease;
+    }
+
+    .username-field:focus-within {
+      background: rgba(255, 255, 255, 0.95);
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.14);
+    }
+
+    .username-field.input-error {
+      border-color: #e11d48;
+      box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.12);
+      animation: gentleShake 0.32s ease;
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    /* Плавные переходы между экранами */
+    .screen-transition {
+      transition: opacity 0.32s ease, transform 0.32s ease;
+    }
+
+    .screen-hidden {
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+    }
+
+    .screen-visible {
+      opacity: 1;
+      transform: translateY(0);
+      position: relative;
+    }
+
+    /* Плавное появление кнопки Continue */
+    .btn-reveal {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    /* Адаптация под невысокие экраны телефонов (iPhone SE / компактные Android) */
+    @media (max-height: 720px) {
+      .compact-icon {
+        width: 3.25rem !important;
+        height: 3.25rem !important;
+        margin-bottom: 0.65rem !important;
+      }
+      .compact-icon span {
+        font-size: 27px !important;
+      }
+      .compact-title {
+        font-size: 22px !important;
+      }
+      .compact-option {
+        padding-top: 0.65rem !important;
+        padding-bottom: 0.65rem !important;
+      }
+      .compact-list {
+        gap: 0.55rem !important;
+      }
+    }
+  </style>
+</head>
+<body class="app-bg w-full h-[100dvh] text-slate-900 antialiased overflow-hidden">
+
+  <!-- Чистый мобильный полноэкранный контейнер без рамок и мокапа -->
+  <div class="mobile-shell w-full max-w-[460px] mx-auto h-[100dvh] flex flex-col justify-between relative overflow-hidden">
+
+    <!-- Верхняя шапка приложения -->
+    <header class="flex items-center justify-between w-full shrink-0 z-10">
+      <button
+        id="brandResetBtn"
+        type="button"
+        title="Restart flow"
+        class="text-[19px] font-bold tracking-tight brand-gradient focus:outline-none cursor-pointer py-1"
+      >
+        samisnap.club
+      </button>
+
+      <div class="px-2.5 py-1.5 rounded-xl bg-white/65 border border-purple-200/70 shadow-sm text-[10.5px] font-medium text-slate-600 tracking-tight">
+        SnapChat Score Official
+      </div>
+    </header>
+
+    <!-- Центральная область со сменой экранов флоу -->
+    <main class="flex-1 flex flex-col justify-center my-2 relative overflow-y-auto no-scrollbar">
+
+      <!-- ЭКРАН 1: Ввод ника (Increase your Snap Score) -->
+      <section id="screenStep1" class="screen-transition screen-visible w-full">
+        <div class="glass-card rounded-[26px] px-5 py-7 text-center w-full">
+          <!-- Иконка с эмодзи призрака -->
+          <div class="compact-icon w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#a87ffb] to-[#8b5cf6] shadow-[0_8px_20px_rgba(139,92,246,0.28)] flex items-center justify-center">
+            <span class="text-[34px] leading-none select-none" role="img" aria-label="Ghost">👻</span>
+          </div>
+
+          <!-- Заголовок -->
+          <h1 class="compact-title text-[24px] leading-[1.25] font-normal text-[#181824] tracking-tight">
+            Increase your Snap Score
+          </h1>
+
+          <!-- Подзаголовок -->
+          <p class="text-[13px] text-slate-500 mt-1.5 mb-5">
+            Enter your Snapchat username to continue.
+          </p>
+
+          <!-- Форма ввода ника -->
+          <form id="usernameForm" class="text-left" novalidate>
+            <label for="usernameInput" class="block text-[12px] font-medium text-slate-500 mb-1.5 pl-1">
+              Snapchat Username
+            </label>
+
+            <div id="usernameFieldWrap" class="username-field rounded-2xl pl-3.5 pr-2 py-2 flex items-center gap-2">
+              <span class="text-[17px] font-semibold text-purple-600 select-none">@</span>
+              <input
+                id="usernameInput"
+                type="text"
+                inputmode="text"
+                enterkeyhint="go"
+                placeholder="your username"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                maxlength="30"
+                class="w-full min-w-0 bg-transparent py-1.5 text-[16px] text-[#181824] placeholder-slate-400 focus:outline-none select-text"
+              />
+              <button
+                id="pasteUsernameBtn"
+                type="button"
+                class="shrink-0 px-3.5 py-2 rounded-xl bg-purple-100/90 hover:bg-purple-200/80 active:scale-95 border border-purple-200/80 text-purple-700 text-[12.5px] font-semibold transition-all focus:outline-none"
+              >
+                Paste
+              </button>
+            </div>
+
+            <p id="usernameError" class="text-[12px] text-rose-500 mt-2 pl-1 hidden">
+              Please enter your Snapchat username.
+            </p>
+
+            <button
+              type="submit"
+              class="continue-btn w-full py-3.5 mt-5 rounded-2xl text-white text-[16px] font-semibold tracking-wide transition-transform focus:outline-none"
+            >
+              Continue
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ЭКРАН ЗАГРУЗКИ ПОСЛЕ ВВОДА НИКА (0.7 сек) -->
+      <section id="screenStepLoading" class="screen-transition screen-hidden w-full">
+        <div class="glass-card rounded-[26px] px-5 py-7 text-center w-full">
+          <!-- Иконка с эмодзи призрака -->
+          <div class="compact-icon w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#b886f8] via-[#a978f5] to-[#9366f9] shadow-[0_8px_20px_rgba(147,102,249,0.28)] flex items-center justify-center">
+            <span class="text-[34px] leading-none select-none" role="img" aria-label="Ghost">👻</span>
+          </div>
+
+          <!-- Заголовок как в оригинальном флоу -->
+          <h2 class="compact-title text-[23px] leading-[1.25] font-normal text-[#181824] tracking-tight">
+            Preparing the Score<br />Snapchat
+          </h2>
+
+          <!-- Подзаголовок -->
+          <p class="text-[13px] text-slate-500 mt-1.5 mb-5">
+            please wait...
+          </p>
+
+          <!-- Проценты -->
+          <div id="percentStepLoading" class="text-[44px] leading-none font-semibold text-[#181824] tracking-tight mb-5">
+            0%
+          </div>
+
+          <!-- Прогресс-бар -->
+          <div class="w-full h-2.5 bg-slate-200/85 rounded-full overflow-hidden mb-3">
+            <div id="barStepLoading" class="progress-fill h-full rounded-full" style="width: 0%;"></div>
+          </div>
+
+          <!-- Статус -->
+          <p id="statusStepLoading" class="text-[13px] text-slate-500 font-normal">
+            Preparing...
+          </p>
+        </div>
+      </section>
+
+      <!-- ЭКРАН 2: Выбор количества очков (Choose your Snap Score) -->
+      <section id="screenStep2" class="screen-transition screen-hidden w-full flex flex-col justify-center">
+        <div class="w-full text-center py-1">
+          <!-- Иконка с эмодзи призрака -->
+          <div class="compact-icon w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-[#b18cfe] to-[#9366f9] shadow-[0_8px_20px_rgba(147,102,249,0.28)] flex items-center justify-center">
+            <span class="text-[30px] leading-none select-none" role="img" aria-label="Ghost">👻</span>
+          </div>
+
+          <!-- Бейдж введённого ника -->
+          <div class="inline-flex items-center gap-1.5 px-3 py-0.5 mb-1.5 rounded-full bg-purple-100/80 border border-purple-200/80 text-[11.5px] font-medium text-purple-800">
+            <span id="displayUsernameBadge">@username</span>
+          </div>
+
+          <!-- Заголовок выбора -->
+          <h2 class="compact-title text-[23px] leading-tight font-normal text-[#181824] tracking-tight">
+            Choose your Snap Score
+          </h2>
+          <p class="text-[13px] text-slate-500 mt-1 mb-3.5">
+            Select how much Snap Score you want.
+          </p>
+
+          <!-- Варианты выбора очков -->
+          <div id="scoreOptionsList" class="compact-list flex flex-col gap-2.5 text-left">
+            <button type="button" data-score="100 000" class="score-option compact-option w-full rounded-2xl px-4 py-3 block focus:outline-none">
+              <div class="text-[19px] font-normal text-[#181824] leading-snug">100 000</div>
+              <div class="text-[12px] text-slate-500">Snap Score</div>
+            </button>
+
+            <button type="button" data-score="200 000" class="score-option compact-option w-full rounded-2xl px-4 py-3 block focus:outline-none">
+              <div class="text-[19px] font-normal text-[#181824] leading-snug">200 000</div>
+              <div class="text-[12px] text-slate-500">Snap Score</div>
+            </button>
+
+            <button type="button" data-score="500 000" class="score-option compact-option w-full rounded-2xl px-4 py-3 block focus:outline-none">
+              <div class="text-[19px] font-normal text-[#181824] leading-snug">500 000</div>
+              <div class="text-[12px] text-slate-500">Snap Score</div>
+            </button>
+
+            <button type="button" data-score="1 000 000" class="score-option compact-option w-full rounded-2xl px-4 py-3 block focus:outline-none">
+              <div class="text-[19px] font-normal text-[#181824] leading-snug">1 000 000</div>
+              <div class="text-[12px] text-slate-500">Snap Score</div>
+            </button>
+          </div>
+
+          <!-- Кнопка Continue (появляется при выборе варианта) -->
+          <div id="continueWrapper" class="btn-reveal opacity-0 translate-y-2 pointer-events-none mt-3.5">
+            <button
+              id="continueBtn"
+              type="button"
+              class="continue-btn w-full py-3.5 rounded-2xl text-white text-[15.5px] font-semibold tracking-wide transition-transform focus:outline-none"
+            >
+              Continue
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ЭКРАН 3: Анимация создания очков (Creating your Score) -->
+      <section id="screenStep3" class="screen-transition screen-hidden w-full">
+        <div id="finalCard" class="glass-card rounded-[26px] px-5 py-7 text-center w-full">
+          <!-- Иконка с эмодзи призрака -->
+          <div class="compact-icon w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#d896e4] via-[#c688eb] to-[#a37cf0] shadow-[0_8px_20px_rgba(192,132,252,0.28)] flex items-center justify-center">
+            <span class="text-[34px] leading-none select-none" role="img" aria-label="Ghost">👻</span>
+          </div>
+
+          <!-- Заголовок -->
+          <h2 class="compact-title text-[23px] leading-snug font-normal text-[#181824] tracking-tight">
+            Creating your Score
+          </h2>
+
+          <!-- Подзаголовок -->
+          <p id="creatingSubtitle" class="text-[13px] text-slate-500 mt-1.5 mb-5 truncate px-2">
+            Preparing your order screen...
+          </p>
+
+          <!-- Проценты -->
+          <div id="percentStep3" class="text-[44px] leading-none font-semibold text-[#181824] tracking-tight mb-5">
+            0%
+          </div>
+
+          <!-- Прогресс-бар -->
+          <div class="w-full h-2.5 bg-slate-200/85 rounded-full overflow-hidden mb-3">
+            <div id="barStep3" class="progress-fill h-full rounded-full" style="width: 0%;"></div>
+          </div>
+
+          <!-- Статус -->
+          <p id="statusStep3" class="text-[13px] text-slate-500 font-normal">
+            Preparing...
+          </p>
+        </div>
+      </section>
+
+      <!-- ЭКРАН 4: Итоговая карточка подтверждения -->
+      <section id="screenStep4" class="screen-transition screen-hidden w-full">
+        <div class="glass-card rounded-[26px] px-5 py-7 text-center w-full">
+          <div class="compact-icon w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#a87ffb] to-[#7e22ce] shadow-[0_8px_20px_rgba(126,34,206,0.28)] flex items-center justify-center">
+            <span class="text-[34px] leading-none select-none" role="img" aria-label="Ghost">👻</span>
+          </div>
+
+          <h2 class="compact-title text-[23px] leading-snug font-normal text-[#181824] tracking-tight">
+            Snap Score Ready!
+          </h2>
+          <p class="text-[13px] text-slate-500 mt-1.5 mb-5">
+            Your Snap Score package has been prepared.
+          </p>
+
+          <div class="rounded-2xl bg-white/75 border border-purple-200/80 px-4 py-3.5 mb-5 text-left space-y-2.5">
+            <div class="flex items-center justify-between text-[13px] gap-2">
+              <span class="text-slate-500 shrink-0">Username</span>
+              <span id="summaryUsername" class="font-semibold text-[#181824] truncate">@username</span>
+            </div>
+            <div class="h-px bg-purple-100"></div>
+            <div class="flex items-center justify-between text-[13px] gap-2">
+              <span class="text-slate-500 shrink-0">Selected Score</span>
+              <span id="summaryScore" class="font-semibold text-purple-700 shrink-0">+1 000 000</span>
+            </div>
+          </div>
+
+          <button
+            id="restartFlowBtn"
+            type="button"
+            class="continue-btn w-full py-3.5 rounded-2xl text-white text-[16px] font-semibold tracking-wide transition-transform focus:outline-none"
+          >
+            Done
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Нижний футер -->
+    <footer class="text-center shrink-0 pt-1 z-10">
+      <p class="text-[10.5px] text-slate-400 tracking-tight">
+        © 2026 samisnap.club · Not affiliated with Snapchat.
+      </p>
+    </footer>
+
+  </div>
+
+  <script>
+    // Встраивание Web App Manifest для запуска на телефоне как полноэкранного приложения без адресной строки
+    (function attachMobileManifest() {
+      try {
+        const manifest = {
+          name: 'samisnap.club',
+          short_name: 'SamiSnap',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#f3edf9',
+          theme_color: '#f3edf9',
+          orientation: 'portrait'
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (err) {
+        // Игнорируем ограничения окружения предпросмотра
+      }
+    })();
+
+    // Состояние приложения
+    let enteredUsername = '';
+    let selectedScore = null;
+    let activeInterval = null;
+    let activeTransitionTimeout = null;
+
+    // Ссылки на экраны
+    const screenStep1 = document.getElementById('screenStep1');
+    const screenStepLoading = document.getElementById('screenStepLoading');
+    const screenStep2 = document.getElementById('screenStep2');
+    const screenStep3 = document.getElementById('screenStep3');
+    const screenStep4 = document.getElementById('screenStep4');
+
+    // Элементы Шага 1 (Ввод ника)
+    const usernameForm = document.getElementById('usernameForm');
+    const usernameInput = document.getElementById('usernameInput');
+    const usernameFieldWrap = document.getElementById('usernameFieldWrap');
+    const usernameError = document.getElementById('usernameError');
+    const pasteUsernameBtn = document.getElementById('pasteUsernameBtn');
+
+    // Элементы промежуточной загрузки (0.7 сек после ввода ника)
+    const percentStepLoading = document.getElementById('percentStepLoading');
+    const barStepLoading = document.getElementById('barStepLoading');
+    const statusStepLoading = document.getElementById('statusStepLoading');
+
+    // Удобные никнеймы для быстрой вставки по кнопке Paste
+    const sampleUsernames = ['alex_miller', 'lucas.reed', 'mia_carter', 'ethan_cole'];
+    let sampleUsernameIndex = 0;
+    let pasteFeedbackTimeout = null;
+
+    // Элементы Шага 2 (Выбор очков)
+    const displayUsernameBadge = document.getElementById('displayUsernameBadge');
+    const optionButtons = document.querySelectorAll('.score-option');
+    const continueWrapper = document.getElementById('continueWrapper');
+    const continueBtn = document.getElementById('continueBtn');
+
+    // Элементы Шага 3 (Создание очков)
+    const creatingSubtitle = document.getElementById('creatingSubtitle');
+    const percentStep3 = document.getElementById('percentStep3');
+    const barStep3 = document.getElementById('barStep3');
+    const statusStep3 = document.getElementById('statusStep3');
+
+    // Элементы Шага 4 (Итог)
+    const summaryUsername = document.getElementById('summaryUsername');
+    const summaryScore = document.getElementById('summaryScore');
+    const restartFlowBtn = document.getElementById('restartFlowBtn');
+
+    // Кнопка логотипа для сброса флоу с самого начала
+    const brandResetBtn = document.getElementById('brandResetBtn');
+
+    /**
+     * Переключение активного экрана с плавной анимацией
+     */
+    function showScreen(targetScreen) {
+      [screenStep1, screenStepLoading, screenStep2, screenStep3, screenStep4].forEach((screen) => {
+        if (screen === targetScreen) {
+          screen.classList.remove('screen-hidden');
+          screen.classList.add('screen-visible');
+        } else {
+          screen.classList.remove('screen-visible');
+          screen.classList.add('screen-hidden');
+        }
+      });
+    }
+
+    /**
+     * Запуск анимации прогресса от 0% до 100%
+     */
+    function runProgressAnimation({ percentEl, barEl, statusEl, durationMs, onComplete }) {
+      if (activeInterval) {
+        clearInterval(activeInterval);
+        activeInterval = null;
+      }
+
+      const startTime = performance.now();
+      percentEl.textContent = '0%';
+      barEl.style.width = '0%';
+      statusEl.textContent = 'Preparing...';
+
+      activeInterval = setInterval(() => {
+        const elapsed = performance.now() - startTime;
+        const progress = Math.min(100, (elapsed / durationMs) * 100);
+
+        if (progress >= 100) {
+          clearInterval(activeInterval);
+          activeInterval = null;
+
+          percentEl.textContent = '100%';
+          barEl.style.width = '100%';
+          statusEl.textContent = 'Complete!';
+
+          if (typeof onComplete === 'function') {
+            onComplete();
+          }
+        } else {
+          percentEl.textContent = Math.floor(progress) + '%';
+          barEl.style.width = progress.toFixed(1) + '%';
+        }
+      }, 16);
+    }
+
+    /**
+     * Сброс и возврат на первый экран ввода ника
+     */
+    function resetToStart() {
+      if (activeInterval) {
+        clearInterval(activeInterval);
+        activeInterval = null;
+      }
+      if (activeTransitionTimeout) {
+        clearTimeout(activeTransitionTimeout);
+        activeTransitionTimeout = null;
+      }
+
+      enteredUsername = '';
+      selectedScore = null;
+      usernameInput.value = '';
+      usernameFieldWrap.classList.remove('input-error');
+      usernameError.classList.add('hidden');
+      pasteUsernameBtn.textContent = 'Paste';
+
+      optionButtons.forEach((btn) => btn.classList.remove('selected'));
+      continueWrapper.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+      continueWrapper.classList.remove('opacity-100', 'translate-y-0');
+
+      showScreen(screenStep1);
+    }
+
+    // Вставка удобного никнейма по нажатию на кнопку Paste
+    pasteUsernameBtn.addEventListener('click', () => {
+      const nickname = sampleUsernames[sampleUsernameIndex % sampleUsernames.length];
+      sampleUsernameIndex++;
+
+      usernameInput.value = nickname;
+      usernameFieldWrap.classList.remove('input-error');
+      usernameError.classList.add('hidden');
+
+      pasteUsernameBtn.textContent = 'Pasted';
+      if (pasteFeedbackTimeout) clearTimeout(pasteFeedbackTimeout);
+      pasteFeedbackTimeout = setTimeout(() => {
+        pasteUsernameBtn.textContent = 'Paste';
+      }, 900);
+    });
+
+    // Снятие ошибки при вводе текста в поле ника
+    usernameInput.addEventListener('input', () => {
+      usernameFieldWrap.classList.remove('input-error');
+      usernameError.classList.add('hidden');
+    });
+
+    /**
+     * Шаг 1 -> Загрузка (0.7 сек) -> Шаг 2 (Выбор Snap Score)
+     */
+    usernameForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cleaned = usernameInput.value.trim().replace(/^@+/, '');
+
+      if (!cleaned) {
+        usernameFieldWrap.classList.remove('input-error');
+        void usernameFieldWrap.offsetWidth; // перезапуск анимации shake
+        usernameFieldWrap.classList.add('input-error');
+        usernameError.classList.remove('hidden');
+        usernameInput.focus();
+        return;
+      }
+
+      enteredUsername = cleaned;
+      displayUsernameBadge.textContent = '@' + enteredUsername;
+      usernameInput.blur();
+
+      showScreen(screenStepLoading);
+
+      runProgressAnimation({
+        percentEl: percentStepLoading,
+        barEl: barStepLoading,
+        statusEl: statusStepLoading,
+        durationMs: 700,
+        onComplete: () => {
+          activeTransitionTimeout = setTimeout(() => {
+            showScreen(screenStep2);
+          }, 120);
+        }
+      });
+    });
+
+    /**
+     * Шаг 2: Выбор карточки с нужным количеством Snap Score
+     */
+    optionButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        optionButtons.forEach((item) => item.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedScore = btn.getAttribute('data-score');
+
+        // Плавное появление кнопки Continue
+        continueWrapper.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+        continueWrapper.classList.add('opacity-100', 'translate-y-0');
+      });
+    });
+
+    /**
+     * Шаг 2 -> Шаг 3 -> Шаг 4: Запуск создания выбранного количества очков
+     */
+    continueBtn.addEventListener('click', () => {
+      if (!selectedScore || !enteredUsername) return;
+
+      creatingSubtitle.textContent = `Preparing +${selectedScore} for @${enteredUsername}...`;
+      showScreen(screenStep3);
+
+      runProgressAnimation({
+        percentEl: percentStep3,
+        barEl: barStep3,
+        statusEl: statusStep3,
+        durationMs: 1600,
+        onComplete: () => {
+          summaryUsername.textContent = '@' + enteredUsername;
+          summaryScore.textContent = '+' + selectedScore;
+
+          activeTransitionTimeout = setTimeout(() => {
+            showScreen(screenStep4);
+          }, 600);
+        }
+      });
+    });
+
+    // Перезапуск по нажатию на логотип или кнопку Done
+    brandResetBtn.addEventListener('click', resetToStart);
+    restartFlowBtn.addEventListener('click', resetToStart);
+  </script>
+</body>
+</html>
